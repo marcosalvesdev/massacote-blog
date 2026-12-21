@@ -105,7 +105,10 @@ dseed: drun ## Seed the containerized database with fake users, posts, and comme
 
 DEPLOY_HOST ?= massacote
 DEPLOY_PATH ?= /srv/massacote-blog
-COMPOSE_PROD := docker compose -f docker-compose.prod.yml
+## The production secrets live outside the git work tree, so that neither
+## `git clean -xdf` nor a tar/rsync of the project folder can touch them.
+ENV_FILE ?= /etc/massacote/env
+COMPOSE_PROD := ENV_FILE=$(ENV_FILE) docker compose -f docker-compose.prod.yml --env-file $(ENV_FILE)
 
 deploy: ## Pull and rebuild on the VPS (migrations + collectstatic run via entrypoint.sh)
 	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && git pull --ff-only && $(COMPOSE_PROD) up -d --build'
@@ -125,8 +128,8 @@ prod-shell: ## Open the Django shell on the VPS
 prod-createsuperuser: ## Create a superuser on the VPS
 	ssh -t $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) exec web python manage.py createsuperuser'
 
-prod-local: ## Build and run the production stack here (set CADDY_DOMAIN=localhost, DEBUG=False in .env first)
-	$(COMPOSE_PROD) up --build
+prod-local: ## Build and run the production stack here (needs CADDY_DOMAIN=localhost, DEBUG=False, ENABLE_DEBUG_TOOLBAR=False in .env)
+	docker compose -f docker-compose.prod.yml up --build
 
 ## --- CI (GitHub Actions, run locally via act) ---
 

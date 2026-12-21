@@ -5,6 +5,11 @@
 # Unlike docker-compose.yml there is no bind mount of the source: the code comes
 # from the image, so a deploy is a rebuild. Neither Postgres nor Gunicorn
 # publishes a port — Caddy is the only service reachable from the internet.
+#
+# ENV_FILE points at the secrets file. On the VPS it is /etc/massacote/env —
+# outside the git work tree, so `git clean -xdf` and any tar/rsync of the
+# project folder cannot reach it (.gitignore protects neither). `make deploy`
+# sets it; unset it to fall back to ./.env for a local test.
 
 services:
   web:
@@ -15,7 +20,7 @@ services:
       - media_data:/app/media
       - static_data:/app/staticfiles
     env_file:
-      - .env
+      - ${ENV_FILE:-./.env}
     restart: unless-stopped
     depends_on:
       db:
