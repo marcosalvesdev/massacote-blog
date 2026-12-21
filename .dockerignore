@@ -14,3 +14,5 @@ __pycache__/
 CLAUDE.md
 .ruff_cache
 .docker-compose
+docker/docker-compose*.yml
+docker/Caddyfile

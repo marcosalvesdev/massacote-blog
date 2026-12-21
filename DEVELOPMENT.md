@@ -11,7 +11,7 @@ Technical documentation for the `massacote-blog` project. If you're looking for 
 - **Static file serving in production**: S3 for `staticfiles`; WhiteNoise available as a dev-only fallback to simulate that pipeline locally without S3
 - **Dependency management**: [`uv`](https://docs.astral.sh/uv/), with `pyproject.toml`/`uv.lock`
 - **Linting/formatting**: [`ruff`](https://docs.astral.sh/ruff/)
-- **Containerization**: Docker (multi-stage `Dockerfile`: `development` and `production` targets) + `docker-compose.yml` (app + Postgres)
+- **Containerization**: everything Docker-related lives in `docker/` — a multi-stage `Dockerfile` (`development` and `production` targets), `docker-compose.yml` (app + Postgres), `docker-compose.prod.yml` (app + Postgres + Caddy) and the `Caddyfile`. Paths inside the compose files are relative to the repository root, so they need `--project-directory .`; the Makefile targets below pass it for you.
 - **CI**: GitHub Actions (`.github/workflows/ci.yml`) — lint + test jobs, testable locally with [`act`](https://github.com/nektos/act)
 - **Config**: environment variables via `python-decouple`, `.env` (gitignored) / `.env.example` (template)
 
@@ -58,10 +58,10 @@ At minimum, `SECRET_KEY` is required (no insecure default is provided). Everythi
 This runs the app against a real PostgreSQL instance, matching production more closely than SQLite would:
 
 ```bash
-docker compose up --build
+make build
 ```
 
-The app will be available at `http://localhost:8000`. Migrations and static file collection run automatically on startup (see `entrypoint.sh`).
+The app will be available at `http://localhost:8000`. Migrations and static file collection run automatically on startup (see `docker/entrypoint.sh`).
 
 To provision the whole thing in one shot — build the image, start the app and database, and seed it with fake data — use the Makefile shortcut instead:
 
@@ -85,8 +85,7 @@ Two management commands generate fake users, posts, and comments so there's some
 
 ```bash
 # containerized
-docker compose exec web python manage.py seed_posts --clear
-docker compose exec web python manage.py seed_comments --clear
+make dseed
 
 # local
 uv run manage.py seed_posts --clear
@@ -108,7 +107,7 @@ You'll need one to access `/admin/` and inspect data directly:
 
 ```bash
 # containerized
-docker compose exec web python manage.py createsuperuser
+make dcreatesuperuser
 
 # local
 uv run manage.py createsuperuser
@@ -123,14 +122,13 @@ A `Makefile` wraps all of the commands above (local and containerized variants, 
 Tests use Django's built-in test framework (`manage.py test`) — no `pytest`. Run them against the real Postgres service for anything that matters:
 
 ```bash
-docker compose exec web python manage.py test --noinput
+make dtest
 ```
 
 Coverage:
 
 ```bash
-docker compose exec web coverage run manage.py test --noinput
-docker compose exec web coverage report -m
+make dcoverage
 ```
 
 Test layout: each app has its own `tests/` package; tests that cross app boundaries (e.g. signup → profile creation → posting) live in the top-level `tests/` package instead of being attached to whichever app happens to start the flow.

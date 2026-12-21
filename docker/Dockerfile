@@ -41,9 +41,9 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 COPY . .
 
-RUN chmod +x ./entrypoint.sh
+RUN chmod +x ./docker/entrypoint.sh
 
-ENTRYPOINT ["./entrypoint.sh"]
+ENTRYPOINT ["./docker/entrypoint.sh"]
 
 CMD ["gunicorn", "core.wsgi:application", \
     "--bind", "0.0.0.0:8000", \
