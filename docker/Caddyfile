@@ -27,3 +27,10 @@
 
 	reverse_proxy web:8000
 }
+
+# The domain's DNS has a CNAME from www to the apex, so this name reaches Caddy
+# whether or not it is declared. Declaring it gets a certificate issued for it
+# and sends visitors to the canonical address instead of a TLS error.
+www.{$CADDY_DOMAIN:massacote.com} {
+	redir https://{$CADDY_DOMAIN:massacote.com}{uri} permanent
+}
