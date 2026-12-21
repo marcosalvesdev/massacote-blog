@@ -23,7 +23,7 @@
 
 ## Checklist
 
-- [ ] `manage.py test` passes (or `docker compose exec web python manage.py test --noinput` if it touches the DB/ORM)
+- [ ] `manage.py test` passes (or `make dtest` if it touches the DB/ORM)
 - [ ] `ruff check .` and `ruff format --check .` pass
 - [ ] Migrations included, if models changed
 - [ ] Docs updated, if behavior/setup changed (`README.md`, `DEVELOPMENT.md`, `CLAUDE.md`, `.env.example`)

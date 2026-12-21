@@ -1,0 +1,78 @@
+# Production stack: Gunicorn behind Caddy, with Postgres on the internal
+# network only. Run it with:
+#   docker compose -f docker/docker-compose.prod.yml --project-directory . \
+#       up -d --build
+#
+# Paths are relative to the repository root, so --project-directory is required
+# (the Makefile passes it).
+#
+# Unlike docker/docker-compose.yml there is no bind mount of the source: the code comes
+# from the image, so a deploy is a rebuild. Neither Postgres nor Gunicorn
+# publishes a port — Caddy is the only service reachable from the internet.
+#
+# ENV_FILE points at the secrets file. On the VPS it is /etc/massacote/env —
+# outside the git work tree, so `git clean -xdf` and any tar/rsync of the
+# project folder cannot reach it (.gitignore protects neither). `make deploy`
+# sets it; unset it to fall back to ./.env for a local test.
+
+# A project name of its own, so running this stack next to the development
+# one on the same machine cannot recreate its containers or share its volumes.
+name: massacote-blog-prod
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: production
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    env_file:
+      - ${ENV_FILE:-./.env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CADDY_DOMAIN: ${CADDY_DOMAIN:-massacote.com}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - static_data:/srv/static:ro
+      - media_data:/srv/media:ro
+      # Certificates live here — losing these volumes means re-issuing on every
+      # deploy, which runs into Let's Encrypt's rate limits.
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
+  media_data:
+  static_data:
+  caddy_data:
+  caddy_config:

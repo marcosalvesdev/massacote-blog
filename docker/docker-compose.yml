@@ -1,7 +1,16 @@
+# Paths here are relative to the repository root, not to this folder: every
+# command must pass --project-directory (the Makefile does it for you), e.g.
+#   docker compose -f docker/docker-compose.yml --project-directory . up
+#
+# The project name is pinned so that moving this file does not rename the
+# project — and with it orphan the massacote-blog_* volumes.
+name: massacote-blog
+
 services:
   web:
     build:
       context: .
+      dockerfile: docker/Dockerfile
       target: development
     command: uv run manage.py runserver 0.0.0.0:8000
     volumes:

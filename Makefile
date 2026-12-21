@@ -2,6 +2,7 @@
 	run migrate makemigrations shell createsuperuser test coverage lint format format-check seed \
 	up down build logs provision \
 	drun dmigrate dmakemigrations dshell dtest dcoverage dcreatesuperuser dseed \
+	deploy prod-up prod-down prod-logs prod-shell prod-createsuperuser prod-local \
 	ci ci-lint ci-test
 
 help: ## Show this help
@@ -47,21 +48,25 @@ format-check: ## Check ruff formatting without writing changes
 	uv run ruff format --check .
 
 ## --- Docker Compose (app + real Postgres) ---
+## --project-directory keeps paths inside docker/*.yml relative to the
+## repository root, and lets compose find .env there.
+
+COMPOSE := docker compose -f docker/docker-compose.yml --project-directory .
 
 up: ## Start app + db (foreground)
-	docker compose up
+	$(COMPOSE) up
 
 build: ## Rebuild images and start app + db
-	docker compose up --build
+	$(COMPOSE) up --build
 
 down: ## Stop and remove containers
-	docker compose down
+	$(COMPOSE) down
 
 logs: ## Tail web service logs
-	docker compose logs -f web
+	$(COMPOSE) logs -f web
 
 provision: ## Build, start, and seed the whole application from scratch (migrations run automatically via entrypoint.sh)
-	docker compose up --build -d
+	$(COMPOSE) up --build -d
 	@sleep 5
 	@echo "Waiting for the web service to finish migrations..."
 	$(MAKE) dmigrate
@@ -73,30 +78,62 @@ provision: ## Build, start, and seed the whole application from scratch (migrati
 	@echo "Run 'make dcreatesuperuser' to create an admin account."
 
 drun: ## Ensure containers are up (detached)
-	docker compose up -d db web
+	$(COMPOSE) up -d db web
 
 dmigrate: drun ## Apply migrations inside the web container
-	docker compose exec web python manage.py migrate
+	$(COMPOSE) exec web python manage.py migrate
 
 dmakemigrations: drun ## Create migrations inside the web container
-	docker compose exec web python manage.py makemigrations
+	$(COMPOSE) exec web python manage.py makemigrations
 
 dshell: drun ## Open the Django shell inside the web container
-	docker compose exec web python manage.py shell
+	$(COMPOSE) exec web python manage.py shell
 
 dcreatesuperuser: drun ## Create a superuser inside the web container
-	docker compose exec web python manage.py createsuperuser
+	$(COMPOSE) exec web python manage.py createsuperuser
 
 dtest: drun ## Run tests inside the web container against real Postgres
-	docker compose exec web python manage.py test --noinput
+	$(COMPOSE) exec web python manage.py test --noinput
 
 dcoverage: drun ## Run tests with coverage inside the web container
-	docker compose exec web coverage run manage.py test --noinput
-	docker compose exec web coverage report -m
+	$(COMPOSE) exec web coverage run manage.py test --noinput
+	$(COMPOSE) exec web coverage report -m
 
 dseed: drun ## Seed the containerized database with fake users, posts, and comments
-	docker compose exec web python manage.py seed_posts --clear
-	docker compose exec web python manage.py seed_comments --clear
+	$(COMPOSE) exec web python manage.py seed_posts --clear
+	$(COMPOSE) exec web python manage.py seed_comments --clear
+
+## --- Production (VPS over SSH) ---
+## Override the host/path on the command line if they differ, e.g.
+##   make deploy DEPLOY_HOST=root@203.0.113.10
+
+DEPLOY_HOST ?= massacote
+DEPLOY_PATH ?= /srv/massacote-blog
+## The production secrets live outside the git work tree, so that neither
+## `git clean -xdf` nor a tar/rsync of the project folder can touch them.
+ENV_FILE ?= /etc/massacote/env
+COMPOSE_PROD := ENV_FILE=$(ENV_FILE) docker compose -f docker/docker-compose.prod.yml --project-directory . --env-file $(ENV_FILE)
+
+deploy: ## Pull and rebuild on the VPS (migrations + collectstatic run via entrypoint.sh)
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && git pull --ff-only && $(COMPOSE_PROD) up -d --build'
+
+prod-up: ## Start the production stack on the VPS
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) up -d'
+
+prod-down: ## Stop the production stack on the VPS (volumes are kept)
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) down'
+
+prod-logs: ## Tail web + caddy logs on the VPS
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) logs -f --tail=100 web caddy'
+
+prod-shell: ## Open the Django shell on the VPS
+	ssh -t $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) exec web python manage.py shell'
+
+prod-createsuperuser: ## Create a superuser on the VPS
+	ssh -t $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) exec web python manage.py createsuperuser'
+
+prod-local: ## Build and run the production stack here (needs CADDY_DOMAIN=localhost, DEBUG=False, ENABLE_DEBUG_TOOLBAR=False in .env)
+	docker compose -f docker/docker-compose.prod.yml --project-directory . up --build
 
 ## --- CI (GitHub Actions, run locally via act) ---
 
