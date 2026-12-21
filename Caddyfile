@@ -1,0 +1,26 @@
+# Reverse proxy + TLS for the production deploy.
+#
+# CADDY_DOMAIN selects the site address: set it to "localhost" in .env to test
+# docker-compose.prod.yml on this machine (Caddy then issues its own local
+# certificate), and leave it unset in production to serve massacote.com.
+#
+# Static and media files are served straight from disk out of the volumes the
+# web container writes to, so Gunicorn never handles them. This is why
+# ENABLE_WHITENOISE stays False in production: whitenoise lives in the dev
+# dependency group and is not installed in the production image.
+
+{$CADDY_DOMAIN:massacote.com} {
+	encode gzip zstd
+
+	handle_path /static/* {
+		root * /srv/static
+		file_server
+	}
+
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
+	reverse_proxy web:8000
+}

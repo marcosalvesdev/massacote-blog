@@ -40,6 +40,13 @@ CSRF_TRUSTED_ORIGINS = config(
     default="",
     cast=lambda v: [s.strip() for s in v.split(",") if s.strip()],
 )
+# Behind the Caddy reverse proxy, Django only sees plain HTTP on the internal
+# network. Without this header it treats every request as insecure, which makes
+# request.is_secure() wrong and turns SECURE_SSL_REDIRECT into a redirect loop.
+# Caddy sends X-Forwarded-Proto on reverse_proxy by default.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Caddy already redirects HTTP to HTTPS at the edge, so Django does not need to.
 SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=False, cast=bool)
 SESSION_COOKIE_SECURE = config("SESSION_COOKIE_SECURE", default=False, cast=bool)
 CSRF_COOKIE_SECURE = config("CSRF_COOKIE_SECURE", default=False, cast=bool)

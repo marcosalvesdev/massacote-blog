@@ -2,6 +2,7 @@
 	run migrate makemigrations shell createsuperuser test coverage lint format format-check seed \
 	up down build logs provision \
 	drun dmigrate dmakemigrations dshell dtest dcoverage dcreatesuperuser dseed \
+	deploy prod-up prod-down prod-logs prod-shell prod-createsuperuser prod-local \
 	ci ci-lint ci-test
 
 help: ## Show this help
@@ -97,6 +98,35 @@ dcoverage: drun ## Run tests with coverage inside the web container
 dseed: drun ## Seed the containerized database with fake users, posts, and comments
 	docker compose exec web python manage.py seed_posts --clear
 	docker compose exec web python manage.py seed_comments --clear
+
+## --- Production (VPS over SSH) ---
+## Override the host/path on the command line if they differ, e.g.
+##   make deploy DEPLOY_HOST=root@203.0.113.10
+
+DEPLOY_HOST ?= massacote
+DEPLOY_PATH ?= /srv/massacote-blog
+COMPOSE_PROD := docker compose -f docker-compose.prod.yml
+
+deploy: ## Pull and rebuild on the VPS (migrations + collectstatic run via entrypoint.sh)
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && git pull --ff-only && $(COMPOSE_PROD) up -d --build'
+
+prod-up: ## Start the production stack on the VPS
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) up -d'
+
+prod-down: ## Stop the production stack on the VPS (volumes are kept)
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) down'
+
+prod-logs: ## Tail web + caddy logs on the VPS
+	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) logs -f --tail=100 web caddy'
+
+prod-shell: ## Open the Django shell on the VPS
+	ssh -t $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) exec web python manage.py shell'
+
+prod-createsuperuser: ## Create a superuser on the VPS
+	ssh -t $(DEPLOY_HOST) 'cd $(DEPLOY_PATH) && $(COMPOSE_PROD) exec web python manage.py createsuperuser'
+
+prod-local: ## Build and run the production stack here (set CADDY_DOMAIN=localhost, DEBUG=False in .env first)
+	$(COMPOSE_PROD) up --build
 
 ## --- CI (GitHub Actions, run locally via act) ---
 
