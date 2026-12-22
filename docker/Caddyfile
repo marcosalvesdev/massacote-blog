@@ -15,6 +15,11 @@
 {$CADDY_DOMAIN:massacote.com} {
 	encode gzip zstd
 
+	# Gunicorn names itself in the Server header, which tells anyone looking for
+	# targets what the application server is. Nothing needs it, so strip it on
+	# the way out. Caddy sets no Server header of its own.
+	header -Server
+
 	handle_path /static/* {
 		root * /srv/static
 		file_server
