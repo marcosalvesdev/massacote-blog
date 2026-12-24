@@ -9,6 +9,7 @@
     --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
     --content-width: 700px;
     --container-width: 1192px;
+    --space-edge: 24px;
 }
 
 * {
@@ -41,7 +42,7 @@ a {
 .site-header__inner {
     max-width: var(--container-width);
     margin: 0 auto;
-    padding: 1rem 24px;
+    padding: 1rem var(--space-edge);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -97,12 +98,68 @@ a {
     color: var(--color-accent);
 }
 
+/* Nav toggle (hamburger) — revealed only at the mobile breakpoint */
+
+.site-nav__toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    /* An explicit 44px touch target; the negative margin keeps the button
+       from making the header taller than the wordmark already makes it. */
+    width: 44px;
+    height: 44px;
+    margin: -11px -11px -11px 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--color-text);
+}
+
+.site-nav__toggle-bars,
+.site-nav__toggle-bars::before,
+.site-nav__toggle-bars::after {
+    display: block;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.site-nav__toggle-bars::before,
+.site-nav__toggle-bars::after {
+    content: "";
+    position: relative;
+}
+
+.site-nav__toggle-bars::before {
+    top: -7px;
+}
+
+.site-nav__toggle-bars::after {
+    top: 5px;
+}
+
+/* Open state: the bars become a close icon */
+
+.site-nav__toggle[aria-expanded="true"] .site-nav__toggle-bars {
+    background: transparent;
+}
+
+.site-nav__toggle[aria-expanded="true"] .site-nav__toggle-bars::before {
+    transform: translateY(7px) rotate(45deg);
+}
+
+.site-nav__toggle[aria-expanded="true"] .site-nav__toggle-bars::after {
+    transform: translateY(-5px) rotate(-45deg);
+}
+
 /* Main */
 
 .site-main {
     max-width: var(--container-width);
     margin: 0 auto;
-    padding: 2.5rem 24px 4rem;
+    padding: 2.5rem var(--space-edge) 4rem;
 }
 
 .site-footer {
@@ -110,7 +167,7 @@ a {
     color: var(--color-text-muted);
     font-size: 0.85rem;
     text-align: center;
-    padding: 1.5rem 24px;
+    padding: 1.5rem var(--space-edge);
 }
 
 .site-footer p {
@@ -138,6 +195,7 @@ a {
     cursor: pointer;
     text-decoration: none;
     line-height: 1;
+    white-space: nowrap;
 }
 
 /* Size modifiers */
@@ -469,10 +527,81 @@ a.profile-post__title:hover {
     flex: none;
 }
 
-.profile-post__actions {
-    display: flex;
-    gap: 0.5rem;
+/* Row actions as a disclosure menu rather than inline buttons: a dense,
+   repeating row stays readable, and <details> needs no JavaScript — which
+   matters because htmx swaps these rows in after page load. */
+
+.profile-post__menu {
     flex: none;
+    position: relative;
+}
+
+.profile-post__menu-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    font-size: 1.15rem;
+    line-height: 1;
+    list-style: none;
+}
+
+.profile-post__menu-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.profile-post__menu-trigger:hover,
+.profile-post__menu[open] .profile-post__menu-trigger {
+    background: #f2f2f2;
+    color: var(--color-text);
+}
+
+/* While a menu is open a transparent scrim sits under the panel, so the next
+   tap anywhere dismisses it instead of reaching what the panel overlaps. This
+   is not theoretical: measured at 360px, the panel covers the next row's
+   trigger by 40px, and the item sitting over it is Delete. */
+
+.profile-post__menu[open]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+}
+
+.profile-post__menu-items {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 20;
+    min-width: 150px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+}
+
+.profile-post__menu-item {
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    color: var(--color-text);
+    white-space: nowrap;
+}
+
+.profile-post__menu-item:hover {
+    background: #f7f7f7;
+}
+
+.profile-post__menu-item--danger {
+    color: #b3261e;
+    border-top: 1px solid var(--color-border);
 }
 
 .profile-posts__empty {
@@ -544,4 +673,156 @@ a.profile-post__title:hover {
     height: 24px;
     fill: currentColor;
     display: block;
+}
+
+/* ==========================================================================
+   Mobile
+   Desktop-first on purpose: every rule above stays the baseline and these
+   only adapt the layout, so the diff is small and the design system intact.
+   Touch targets are kept at roughly 44px, the usual minimum for a finger.
+   ========================================================================== */
+
+@media (max-width: 640px) {
+    :root {
+        /* 24px a side is 13% of a 360px screen; give it back to the content */
+        --space-edge: 16px;
+    }
+
+    .site-main {
+        padding: 1.75rem var(--space-edge) 3rem;
+    }
+
+    /* Nav collapses behind the hamburger and drops out of flow as a panel */
+
+    .site-header__inner {
+        position: relative;
+    }
+
+    .site-nav__toggle {
+        display: flex;
+    }
+
+    .wordmark {
+        font-size: 1.35rem;
+    }
+
+    .site-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        padding: 0 var(--space-edge) 0.5rem;
+        background: var(--color-bg);
+        border-bottom: 1px solid var(--color-border);
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .site-nav[data-open] {
+        display: flex;
+    }
+
+    .site-nav > * + * {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .site-nav__write,
+    .site-nav__user,
+    .site-nav__logout {
+        display: block;
+        width: 100%;
+        padding: 0.875rem 0;
+        font-size: 1rem;
+        text-align: left;
+    }
+
+    /* Post rows: title and menu share the first line, the date sits under it,
+       instead of three items fighting over one line. */
+
+    .profile-post {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.25rem 0.75rem;
+    }
+
+    .profile-post__title {
+        order: 1;
+        flex: 1;
+        white-space: normal;
+        overflow: visible;
+    }
+
+    .profile-post__menu {
+        order: 2;
+    }
+
+    .profile-post__menu-trigger {
+        width: 40px;
+        height: 40px;
+        margin: -4px -8px -4px 0;
+    }
+
+    .profile-post__meta {
+        order: 3;
+        flex: 1 1 100%;
+    }
+
+    /* Account actions stack full width: these four are the point of the page,
+       so they get thumb-sized targets rather than being hidden behind a tap. */
+
+    .profile-page__actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.5rem;
+    }
+
+    .profile-page__actions .btn {
+        padding: 0.8rem 1.4rem;
+        text-align: center;
+    }
+
+    .profile-page__header {
+        gap: 1rem;
+    }
+
+    .profile-page__avatar,
+    .profile-page__avatar-placeholder {
+        width: 72px;
+        height: 72px;
+    }
+
+    /* Tabs stay on one line and scroll rather than squashing their labels */
+
+    .profile-tabs {
+        overflow-x: auto;
+    }
+
+    .profile-tab {
+        padding: 0.875rem 1rem;
+        white-space: nowrap;
+    }
+
+    .form-actions {
+        flex-wrap: wrap;
+    }
+
+    /* Measured at 34-36px tall, under the 44px a finger needs */
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .btn--sm {
+        padding: 0.55rem 1rem;
+    }
+
+    .about__photo {
+        width: 104px;
+        height: 104px;
+    }
 }

@@ -118,3 +118,20 @@
 .comment-form__char-count--warn {
     color: #b3261e;
 }
+
+/* ==========================================================================
+   Mobile
+   ========================================================================== */
+
+@media (max-width: 640px) {
+    /* hint + char count + submit in one space-between row squeezes the
+       button until its label breaks; stack them instead */
+    .comment-form__footer {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .comment-form__char-count {
+        margin-right: 0;
+    }
+}

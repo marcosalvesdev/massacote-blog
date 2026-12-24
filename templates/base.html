@@ -15,7 +15,11 @@
     <header class="site-header">
         <div class="site-header__inner">
             <a class="wordmark" href="{% url 'post:list' %}">Blog do Massacote</a>
-            <nav class="site-nav">
+            <button class="site-nav__toggle" type="button"
+                    aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+                <span class="site-nav__toggle-bars" aria-hidden="true"></span>
+            </button>
+            <nav class="site-nav" id="site-nav">
                 {% if user.is_authenticated %}
                     <a class="site-nav__write" href="{% url 'post:create' %}">Write</a>
                     <a class="site-nav__user" href="{% url 'account:detail' username=user.username %}">{{ user.get_username }}</a>
@@ -43,6 +47,7 @@
     <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
     <script src="{% static 'js/autosize-textarea.js' %}"></script>
     <script src="{% static 'js/password-toggle.js' %}"></script>
+    <script src="{% static 'js/menus.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

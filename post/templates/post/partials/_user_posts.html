@@ -6,10 +6,15 @@
             <span class="profile-post__title">{{ post.title }}</span>
         {% endif %}
         <span class="profile-post__meta">{{ post.created_at|date:"M j, Y" }}</span>
-        <div class="profile-post__actions">
-            <a class="btn btn-secondary btn--sm" href="{% url 'post:update' slug=post.slug %}">Edit</a>
-            <a class="btn btn-danger btn--sm" href="{% url 'post:delete' slug=post.slug %}">Delete</a>
-        </div>
+        <details class="profile-post__menu">
+            <summary class="profile-post__menu-trigger" aria-label="Post actions">
+                <span aria-hidden="true">&#8942;</span>
+            </summary>
+            <div class="profile-post__menu-items">
+                <a class="profile-post__menu-item" href="{% url 'post:update' slug=post.slug %}">Edit</a>
+                <a class="profile-post__menu-item profile-post__menu-item--danger" href="{% url 'post:delete' slug=post.slug %}">Delete</a>
+            </div>
+        </details>
     </div>
 {% empty %}
     <p class="profile-posts__empty">
