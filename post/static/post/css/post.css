@@ -5,14 +5,6 @@
     margin: 0 auto;
 }
 
-.feed__heading {
-    font-family: var(--font-serif);
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: var(--color-heading);
-    margin: 0 0 1.5rem;
-}
-
 .feed-item {
     display: flex;
     align-items: flex-start;
@@ -82,13 +74,6 @@
     color: var(--color-accent);
 }
 
-.feed-item__actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-}
-
 /* Pagination */
 
 .pagination {
@@ -100,6 +85,7 @@
 }
 
 .pagination__btn {
+    white-space: nowrap;
     display: inline-block;
     padding: 0.5rem 1.2rem;
     border: 1px solid var(--color-border);
@@ -177,14 +163,6 @@
 .post-form {
     max-width: var(--content-width);
     margin: 0 auto;
-}
-
-.post-form__title {
-    font-family: var(--font-serif);
-    font-size: 1.8rem;
-    font-weight: 700;
-    color: var(--color-heading);
-    margin-bottom: 1.5rem;
 }
 
 
@@ -275,4 +253,37 @@
     content: "!";
     font-weight: 700;
     flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Mobile
+   ========================================================================== */
+
+@media (max-width: 640px) {
+    .feed-item {
+        gap: 1rem;
+        padding: 1.5rem 0;
+    }
+
+    .feed-item__thumb {
+        width: 80px;
+        height: 80px;
+    }
+
+    .feed-item__title {
+        font-size: 1.25rem;
+    }
+
+    /* 2.5rem is far too tall for a ~330px column */
+    .article__title {
+        font-size: 1.85rem;
+    }
+
+    .article__body {
+        font-size: 1.125rem;
+    }
+
+    .pagination {
+        gap: 0.75rem;
+    }
 }
